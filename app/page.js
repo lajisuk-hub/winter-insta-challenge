@@ -358,9 +358,8 @@ function DayModal({ date, day, doneInfo, isFuture, onClose, onSave, survey, onSu
           <div className="sect"><div className="sect-t">🎬 녹화본</div>{day.videos.map((v, i) => <VideoView key={i} v={v} />)}</div>
         )}
         {hw && day.survey === 'profile' && (
-          isFuture && !isTester()
-            ? <div className="done-box"><p className="muted">이 숙제는 {prettyDate(date)}에 할 수 있어요.</p></div>
-            : <SurveyForm date={date} prev={survey} isDone={!!doneInfo} onSubmit={onSurvey} />
+          // 시작 카드(설문)는 날짜 전에도 미리 낼 수 있다 — 폰마다 저장소가 달라 「미리 해 보기 기기」 표시가 자주 사라져서
+          <SurveyForm date={date} prev={survey} isDone={!!doneInfo} onSubmit={onSurvey} />
         )}
         {hw && day.survey !== 'profile' && (
           <div className="done-box">
