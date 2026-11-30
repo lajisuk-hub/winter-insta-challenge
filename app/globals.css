@@ -338,3 +338,5 @@ label small { font-weight: 400; color: var(--muted); }
 .sv-how small { color: var(--muted); }
 .sv-back { display: block; margin: 12px auto 0; }
 .admin-link { display: inline-block; margin-top: 10px; color: var(--muted); font-size: 13px; text-decoration: underline; }
+
+.try-link { display: inline-block; margin-top: 6px; font-weight: 700; color: var(--pink); }

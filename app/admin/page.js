@@ -27,6 +27,7 @@ export default function Admin() {
     try {
       await api('/api/admin', { pw: p, checkOnly: true });
       try { sessionStorage.setItem(PW_KEY, p); } catch (e) { /* 무시 */ }
+      try { localStorage.setItem('winter-challenge.tester', '1'); } catch (e) { /* 무시 */ }
       setPw(p);
       setOk(true);
       setSchedule(await api('/api/schedule'));
@@ -455,7 +456,9 @@ function SurveyTab({ pw }) {
   return (
     <section className="card">
       <div className="row between">
-        <div>제출한 분 <b className="pink">{doneList.length}</b>명 · 아직 안 낸 분 <b>{notList.length}</b>명</div>
+        <div>제출한 분 <b className="pink">{doneList.length}</b>명 · 아직 안 낸 분 <b>{notList.length}</b>명
+          <div><a className="try-link" href="/?d=2026-12-01" target="_blank" rel="noreferrer">📱 참여자 화면에서 12월 1일 숙제 직접 해 보기</a></div>
+        </div>
         <div className="row">
           <button className="btn ghost" onClick={load}>🔄 새로고침</button>
           <button className="btn ghost" onClick={csv}>⬇ 엑셀(CSV) 받기</button>

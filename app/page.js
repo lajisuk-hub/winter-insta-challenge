@@ -358,7 +358,7 @@ function DayModal({ date, day, doneInfo, isFuture, onClose, onSave, survey, onSu
           <div className="sect"><div className="sect-t">🎬 녹화본</div>{day.videos.map((v, i) => <VideoView key={i} v={v} />)}</div>
         )}
         {hw && day.survey === 'profile' && (
-          isFuture
+          isFuture && !isTester()
             ? <div className="done-box"><p className="muted">이 숙제는 {prettyDate(date)}에 할 수 있어요.</p></div>
             : <SurveyForm date={date} prev={survey} isDone={!!doneInfo} onSubmit={onSurvey} />
         )}
@@ -388,6 +388,11 @@ function DayModal({ date, day, doneInfo, isFuture, onClose, onSave, survey, onSu
       </div>
     </div>
   );
+}
+
+// 관리자 화면에 들어갔던 기기(원장님)는 아직 안 열린 설문도 미리 해 볼 수 있다
+function isTester() {
+  try { return localStorage.getItem('winter-challenge.tester') === '1'; } catch (e) { return false; }
 }
 
 // 사진을 휴대폰에서 작게 줄여 JPEG 글자(dataURL)로 — 서버 한도(4.5MB) 안에 들어가게
