@@ -328,3 +328,13 @@ label small { font-weight: 400; color: var(--muted); }
 .sv-card .sv-a { margin: 8px 0 0; white-space: pre-wrap; }
 .sv-card .sv-a b { display: block; font-size: 13px; color: var(--muted); }
 @media (max-width: 520px) { .sv-card { grid-template-columns: 1fr; } }
+
+.sv-steps { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; font-size: 14px; font-weight: 700; }
+.sv-steps span { padding: 5px 12px; border-radius: 99px; background: #f3efe6; color: var(--muted); }
+.sv-steps span.on { background: linear-gradient(180deg, #ffc93c, #f4a90f); color: #3a2a00; }
+.sv-steps span.past { background: #e7f6ec; color: var(--ok); }
+.sv-steps i { flex: 0 0 22px; height: 2px; background: var(--line); }
+.sv-how { margin: 4px 0 10px; padding-left: 22px; line-height: 1.7; font-size: 15px; }
+.sv-how small { color: var(--muted); }
+.sv-back { display: block; margin: 12px auto 0; }
+.admin-link { display: inline-block; margin-top: 10px; color: var(--muted); font-size: 13px; text-decoration: underline; }

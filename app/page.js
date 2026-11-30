@@ -141,7 +141,7 @@ export default function Home() {
         </form>
         <button className="guide-link" onClick={() => setShowGuide(true)}>📲 휴대폰에 앱으로 설치하는 법 보기</button>
         <QuickLinks docs={false} />
-        <footer className="foot">{ORG}에서 진행하는 인스타그램 챌린지</footer>
+        <footer className="foot">{ORG}에서 진행하는 인스타그램 챌린지<br /><a className="admin-link" href="/admin">🔐 관리자 페이지로 이동</a></footer>
         {showGuide && <InstallGuide videoUrl={schedule.installVideo} onClose={closeGuide} />}
       </main>
     );
@@ -267,7 +267,7 @@ export default function Home() {
 
       {showGuide && <InstallGuide videoUrl={schedule.installVideo} onClose={closeGuide} />}
 
-      <footer className="foot">{ORG}에서 진행하는 인스타그램 챌린지</footer>
+      <footer className="foot">{ORG}에서 진행하는 인스타그램 챌린지<br /><a className="admin-link" href="/admin">🔐 관리자 페이지로 이동</a></footer>
 
       {showMissed && !openDay && !showGuide && (
         <MissedPopup
@@ -412,9 +412,10 @@ function shrinkImage(file, max = 1280) {
   });
 }
 
-// 「내 인스타 계정·목표」 설문 (12월 1일 숙제)
+// 「나의 인스타그램 시작 카드」 설문 (12월 1일 숙제) — 1단계: 메인 화면 사진·프로필 링크 → 2단계: 글쓰기
 function SurveyForm({ date, prev, isDone, onSubmit }) {
   const p = prev || {};
+  const [step, setStep] = useState(1);
   const [f, setF] = useState({ account: p.account || '', followers: p.followers || '', reason: p.reason || '', goal: p.goal || '', worry: p.worry || '' });
   const [photo, setPhoto] = useState(''); // 새로 고른 사진(dataURL)
   const [oldPhoto, setOldPhoto] = useState(p.photo || '');
@@ -431,11 +432,16 @@ function SurveyForm({ date, prev, isDone, onSubmit }) {
     try { setPhoto(await shrinkImage(file)); } catch (er) { setErr(er.message); }
   }
 
+  function next() {
+    setErr('');
+    if (!photo && !oldPhoto && !f.account.trim()) return setErr('인스타그램 메인 화면 사진을 올리거나 프로필 링크를 넣어 주세요.');
+    setStep(2);
+  }
+
   async function submit() {
     setErr('');
     setOk('');
-    if (!f.account.trim() && !photo && !oldPhoto) return setErr('인스타그램 계정(아이디·프로필 주소)을 적거나 프로필 화면 사진을 올려 주세요.');
-    if (!f.reason.trim()) return setErr('「어린이집 계정을 운영하는 이유」를 적어 주세요.');
+    if (!f.worry.trim()) return setErr('「인스타그램 하면서 어려운 점」을 적어 주세요.');
     if (!f.goal.trim()) return setErr('「두 달 동안의 목표」를 적어 주세요.');
     setBusy(true);
     try {
@@ -450,42 +456,64 @@ function SurveyForm({ date, prev, isDone, onSubmit }) {
   const shown = photo || oldPhoto;
   return (
     <div className="done-box survey">
-      <div className="sv-head">🙋 나의 인스타그램 챌린지 시작 카드</div>
-      <p className="hint" style={{ marginTop: 4 }}>원장님(연구소)이 읽고 두 달 동안 함께 챙겨 드려요. 편하게 적어 주세요.</p>
+      <div className="sv-head">🙋 나의 인스타그램 시작 카드</div>
+      <div className="sv-steps">
+        <span className={step === 1 ? 'on' : 'past'}>1 사진·링크</span>
+        <i />
+        <span className={step === 2 ? 'on' : ''}>2 글쓰기</span>
+      </div>
 
-      <div className="sv-q"><b>1. 내 어린이집 인스타그램 계정</b> <small>(아이디나 프로필 주소, 둘 중 편한 것)</small></div>
-      <input value={f.account} onChange={set('account')} placeholder="예) @haeoragi_kids 또는 https://www.instagram.com/…" autoCapitalize="none" autoCorrect="off" />
-      <p className="hint">💡 인스타 앱 → 내 프로필 → 「프로필 공유」 → 「링크 복사」 후 여기에 붙여 넣으면 돼요.</p>
+      {step === 1 && (
+        <>
+          <div className="sv-q"><b>① 인스타그램 메인 화면 사진 올리기</b></div>
+          <ol className="sv-how">
+            <li>인스타그램 앱에서 오른쪽 아래 <b>내 프로필(동그라미 사진)</b>을 눌러요</li>
+            <li>내 계정 메인 화면이 나오면 <b>화면을 캡처</b>해요 <small>(갤럭시: 전원+볼륨아래 / 아이폰: 옆 단추+볼륨위)</small></li>
+            <li>아래 단추를 눌러 방금 캡처한 사진을 골라요</li>
+          </ol>
+          {shown ? (
+            <div className="sv-photo">
+              <img src={shown} alt="내 인스타그램 메인 화면" />
+              <div className="row">
+                <label className="btn ghost file-btn">다른 사진으로<input type="file" accept="image/*" onChange={pickPhoto} hidden /></label>
+                <button className="link-btn" onClick={() => { setPhoto(''); setOldPhoto(''); }}>사진 빼기</button>
+              </div>
+            </div>
+          ) : (
+            <label className="btn ghost file-btn sv-up">📷 메인 화면 사진 올리기<input type="file" accept="image/*" onChange={pickPhoto} hidden /></label>
+          )}
 
-      <div className="sv-q"><b>2. 내 프로필 화면 사진</b> <small>(선택 · 주소를 모르면 캡처 사진만 올려도 돼요)</small></div>
-      {shown ? (
-        <div className="sv-photo">
-          <img src={shown} alt="내 프로필 화면" />
-          <div className="row">
-            <label className="btn ghost file-btn">다른 사진으로<input type="file" accept="image/*" onChange={pickPhoto} hidden /></label>
-            <button className="link-btn" onClick={() => { setPhoto(''); setOldPhoto(''); }}>사진 빼기</button>
-          </div>
-        </div>
-      ) : (
-        <label className="btn ghost file-btn sv-up">📷 프로필 화면 사진 올리기<input type="file" accept="image/*" onChange={pickPhoto} hidden /></label>
+          <div className="sv-q"><b>② 프로필 링크 넣기</b></div>
+          <ol className="sv-how">
+            <li>내 프로필 화면에서 <b>「프로필 공유」</b> 단추를 눌러요</li>
+            <li><b>「링크 복사」</b>를 눌러요</li>
+            <li>아래 칸을 꾹 누르고 <b>「붙여넣기」</b>를 눌러요</li>
+          </ol>
+          <input value={f.account} onChange={set('account')} placeholder="여기에 붙여넣기 (또는 @아이디)" autoCapitalize="none" autoCorrect="off" />
+
+          {err && <p className="err">{err}</p>}
+          <button className="btn primary big" onClick={next}>다음 → 글쓰기</button>
+        </>
       )}
 
-      <div className="sv-q"><b>3. 지금 팔로워 수</b> <small>(선택 · 두 달 뒤 얼마나 늘었는지 비교해요)</small></div>
-      <input value={f.followers} onChange={set('followers')} placeholder="예) 152명" inputMode="numeric" />
+      {step === 2 && (
+        <>
+          <div className="sv-q"><b>① 인스타그램 하면서 어려운 점은 무엇인가요?</b></div>
+          <textarea rows={4} value={f.worry} onChange={set('worry')} placeholder="예) 무엇을 올려야 할지 모르겠어요 / 사진 찍을 시간이 없어요 / 글 쓰는 게 어려워요" />
 
-      <div className="sv-q"><b>4. 내가 어린이집 계정을 운영하는 이유!</b></div>
-      <textarea rows={3} value={f.reason} onChange={set('reason')} placeholder="예) 부모님께 아이들의 하루를 생생하게 보여 드리고, 우리 원을 지역에 알리고 싶어서요." />
+          <div className="sv-q"><b>② 두 달 동안 이루고 싶은 목표</b></div>
+          <textarea rows={4} value={f.goal} onChange={set('goal')} placeholder="예) 일주일에 릴스 2개 올리기, 팔로워 300명 만들기, 입소 문의 받기" />
 
-      <div className="sv-q"><b>5. 두 달 동안 내가 이루고 싶은 목표</b></div>
-      <textarea rows={3} value={f.goal} onChange={set('goal')} placeholder="예) 일주일에 릴스 2개 올리기, 팔로워 300명 만들기, 입소 문의 받기" />
+          <div className="sv-q"><b>③ 내가 어린이집 계정을 운영하는 이유!</b> <small>(선택)</small></div>
+          <textarea rows={3} value={f.reason} onChange={set('reason')} placeholder="예) 부모님께 아이들의 하루를 생생하게 보여 드리고 싶어서요" />
 
-      <div className="sv-q"><b>6. 지금 고민되거나 도움받고 싶은 점</b> <small>(선택)</small></div>
-      <textarea rows={2} value={f.worry} onChange={set('worry')} placeholder="예) 무엇을 올려야 할지 모르겠어요, 사진 찍을 시간이 없어요" />
-
-      {err && <p className="err">{err}</p>}
-      {ok && <p className="okmsg">{ok}</p>}
-      {isDone && !ok && <div className="done-ok" style={{ marginTop: 10 }}>✅ 제출 완료! 고칠 게 있으면 고친 뒤 다시 눌러 주세요.</div>}
-      <button className="btn primary big" disabled={busy} onClick={submit}>{busy ? '보내는 중…' : isDone ? '✏️ 고친 내용 다시 제출하기' : '✅ 제출하고 숙제 완료하기'}</button>
+          {err && <p className="err">{err}</p>}
+          {ok && <p className="okmsg">{ok}</p>}
+          {isDone && !ok && <div className="done-ok" style={{ marginTop: 10 }}>✅ 제출 완료! 고칠 게 있으면 고친 뒤 다시 눌러 주세요.</div>}
+          <button className="btn primary big" disabled={busy} onClick={submit}>{busy ? '보내는 중…' : isDone ? '✏️ 고친 내용 다시 제출하기' : '✅ 제출하고 숙제 완료하기'}</button>
+          <button className="link-btn sv-back" onClick={() => { setErr(''); setStep(1); }}>← 사진·링크로 돌아가기</button>
+        </>
+      )}
     </div>
   );
 }

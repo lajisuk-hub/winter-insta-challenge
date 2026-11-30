@@ -170,7 +170,7 @@ function PlanTab({ pw, schedule, setSchedule }) {
         </label>
         <label className="radio" style={{ fontWeight: 600 }}>
           <input type="checkbox" checked={draft.survey === 'profile'} onChange={(e) => set('survey', e.target.checked ? 'profile' : '')} />
-          {' '}🙋 이 날 숙제는 「내 인스타 계정·운영 이유·두 달 목표」 설문으로 받기 <small>(답은 「계정·목표」 탭에서 봐요)</small>
+          {' '}🙋 이 날 숙제는 「인스타 시작 카드」(메인 사진·프로필 링크 → 어려운 점·두 달 목표) 설문으로 받기 <small>(답은 「계정·목표」 탭에서 봐요)</small>
         </label>
         <label>💡 안내 <small>(선택: 참고 링크, 준비물 등)</small>
           <textarea rows={3} value={draft.notice} onChange={(e) => set('notice', e.target.value)} />
@@ -433,7 +433,7 @@ function SurveyTab({ pw }) {
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   function csv() {
-    const head = ['이름', '전화번호', '인스타 계정', '프로필 주소', '프로필 사진', '팔로워(시작)', '운영 이유', '두 달 목표', '고민', '제출 시각'];
+    const head = ['이름', '전화번호', '인스타 계정', '프로필 주소', '메인 화면 사진', '팔로워(시작)', '운영 이유', '두 달 목표', '어려운 점', '제출 시각'];
     const rows = (people || []).filter((p) => p.survey).map((p) => {
       const s = p.survey;
       return [p.name, fmtPhone(p.phone), s.account, s.profileUrl, s.photo, s.followers, s.reason, s.goal, s.worry, fmtTime(s.at)];
@@ -480,12 +480,12 @@ function SurveyTab({ pw }) {
               <div>
                 📸 {s.profileUrl
                   ? <a href={s.profileUrl} target="_blank" rel="noreferrer">{s.instaId ? '@' + s.instaId : s.profileUrl}</a>
-                  : (s.account || <span className="muted">계정 안 적음(사진으로 확인)</span>)}
+                  : (s.account || <span className="muted">링크 안 넣음(사진으로 확인)</span>)}
                 {s.followers && <> · 팔로워 <b>{s.followers}</b></>}
               </div>
-              <p className="sv-a"><b>운영하는 이유</b>{s.reason}</p>
+              {s.worry && <p className="sv-a"><b>인스타그램 하면서 어려운 점</b>{s.worry}</p>}
               <p className="sv-a"><b>두 달 목표</b>{s.goal}</p>
-              {s.worry && <p className="sv-a"><b>고민·도움받고 싶은 점</b>{s.worry}</p>}
+              {s.reason && <p className="sv-a"><b>운영하는 이유</b>{s.reason}</p>}
             </div>
           </div>
         );

@@ -43,8 +43,8 @@ export async function POST(req) {
       photo = blob.url;
     }
 
-    if (!account && !photo) return Response.json({ error: '인스타그램 계정(아이디·프로필 주소)을 적거나 프로필 화면 사진을 올려 주세요.' }, { status: 400 });
-    if (!txt(a.reason, 10)) return Response.json({ error: '「어린이집 계정을 운영하는 이유」를 적어 주세요.' }, { status: 400 });
+    if (!account && !photo) return Response.json({ error: '인스타그램 메인 화면 사진을 올리거나 프로필 링크를 넣어 주세요.' }, { status: 400 });
+    if (!txt(a.worry, 10)) return Response.json({ error: '「인스타그램 하면서 어려운 점」을 적어 주세요.' }, { status: 400 });
     if (!txt(a.goal, 10)) return Response.json({ error: '「두 달 동안의 목표」를 적어 주세요.' }, { status: 400 });
 
     const id = instaId(account);
