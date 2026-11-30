@@ -62,12 +62,14 @@ export default function Admin() {
         <button className={tab === 'plan' ? 'on' : ''} onClick={() => setTab('plan')}>📅 일정·숙제</button>
         <button className={tab === 'refs' ? 'on' : ''} onClick={() => setTab('refs')}>📚 참고영상</button>
         <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>👥 참여자</button>
+        <button className={tab === 'survey' ? 'on' : ''} onClick={() => setTab('survey')}>🙋 계정·목표</button>
         <button className={tab === 'push' ? 'on' : ''} onClick={() => setTab('push')}>🔔 알림</button>
         <button className={tab === 'set' ? 'on' : ''} onClick={() => setTab('set')}>⚙️ 기본</button>
       </nav>
       {tab === 'plan' && <PlanTab pw={pw} schedule={schedule} setSchedule={setSchedule} />}
       {tab === 'refs' && <RefsTab pw={pw} schedule={schedule} setSchedule={setSchedule} />}
       {tab === 'people' && <PeopleTab pw={pw} schedule={schedule} />}
+      {tab === 'survey' && <SurveyTab pw={pw} />}
       {tab === 'push' && <PushTab pw={pw} />}
       {tab === 'set' && <SettingsTab pw={pw} schedule={schedule} setSchedule={setSchedule} />}
     </main>
@@ -165,6 +167,10 @@ function PlanTab({ pw, schedule, setSchedule }) {
         </label>
         <label>✏️ 숙제 <small>(적으면 참여자가 완료 표시를 해야 하는 날이 돼요)</small>
           <textarea rows={5} value={draft.homework} onChange={(e) => set('homework', e.target.value)} placeholder="예) 우리 원 소개 릴스 1개 올리고 #겨울챌린지 태그 달기" />
+        </label>
+        <label className="radio" style={{ fontWeight: 600 }}>
+          <input type="checkbox" checked={draft.survey === 'profile'} onChange={(e) => set('survey', e.target.checked ? 'profile' : '')} />
+          {' '}🙋 이 날 숙제는 「내 인스타 계정·운영 이유·두 달 목표」 설문으로 받기 <small>(답은 「계정·목표」 탭에서 봐요)</small>
         </label>
         <label>💡 안내 <small>(선택: 참고 링크, 준비물 등)</small>
           <textarea rows={3} value={draft.notice} onChange={(e) => set('notice', e.target.value)} />
@@ -409,6 +415,88 @@ function PeopleTab({ pw, schedule }) {
         })}
         {!list.length && <p className="muted">아직 참여자가 없어요.</p>}
       </div>
+    </section>
+  );
+}
+
+// 「내 인스타 계정·목표」 설문 모아보기
+function SurveyTab({ pw }) {
+  const [people, setPeople] = useState(null);
+  const [err, setErr] = useState('');
+  const [show, setShow] = useState('done');
+  const [q, setQ] = useState('');
+
+  async function load() {
+    setErr('');
+    try { setPeople((await api('/api/admin', { pw })).people.filter((p) => !p.blocked)); } catch (e) { setErr(e.message); }
+  }
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  function csv() {
+    const head = ['이름', '전화번호', '인스타 계정', '프로필 주소', '프로필 사진', '팔로워(시작)', '운영 이유', '두 달 목표', '고민', '제출 시각'];
+    const rows = (people || []).filter((p) => p.survey).map((p) => {
+      const s = p.survey;
+      return [p.name, fmtPhone(p.phone), s.account, s.profileUrl, s.photo, s.followers, s.reason, s.goal, s.worry, fmtTime(s.at)];
+    });
+    const text = '﻿' + [head, ...rows].map((r) => r.map((c) => `"${String(c || '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    a.download = `챌린지_계정과목표_${kstToday()}.csv`;
+    a.click();
+  }
+
+  if (err) return <section className="card"><p className="err">{err}</p><button className="btn ghost" onClick={load}>다시 불러오기</button></section>;
+  if (!people) return <section className="card"><p className="muted">불러오는 중…</p></section>;
+
+  const doneList = people.filter((p) => p.survey).sort((a, b) => String(b.survey.at).localeCompare(String(a.survey.at)));
+  const notList = people.filter((p) => !p.survey);
+  const match = (p) => !q || p.name.includes(q) || (p.survey?.account || '').includes(q);
+
+  return (
+    <section className="card">
+      <div className="row between">
+        <div>제출한 분 <b className="pink">{doneList.length}</b>명 · 아직 안 낸 분 <b>{notList.length}</b>명</div>
+        <div className="row">
+          <button className="btn ghost" onClick={load}>🔄 새로고침</button>
+          <button className="btn ghost" onClick={csv}>⬇ 엑셀(CSV) 받기</button>
+        </div>
+      </div>
+      <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름이나 인스타 아이디로 찾기" />
+      <div className="filter-row">
+        <button className={show === 'done' ? 'on' : ''} onClick={() => setShow('done')}>제출한 분</button>
+        <button className={show === 'not' ? 'on' : ''} onClick={() => setShow('not')}>아직 안 낸 분</button>
+      </div>
+      {show === 'done' && doneList.filter(match).map((p) => {
+        const s = p.survey;
+        return (
+          <div key={p.phone} className="sv-card">
+            <div>
+              {s.photo
+                ? <a className="sv-shot" href={s.photo} target="_blank" rel="noreferrer"><img src={s.photo} alt={`${p.name} 프로필 화면`} /></a>
+                : <div className="sv-noshot">사진 없음</div>}
+            </div>
+            <div>
+              <h4>{p.name} <small className="muted">{fmtPhone(p.phone)} · {fmtTime(s.at)}</small></h4>
+              <div>
+                📸 {s.profileUrl
+                  ? <a href={s.profileUrl} target="_blank" rel="noreferrer">{s.instaId ? '@' + s.instaId : s.profileUrl}</a>
+                  : (s.account || <span className="muted">계정 안 적음(사진으로 확인)</span>)}
+                {s.followers && <> · 팔로워 <b>{s.followers}</b></>}
+              </div>
+              <p className="sv-a"><b>운영하는 이유</b>{s.reason}</p>
+              <p className="sv-a"><b>두 달 목표</b>{s.goal}</p>
+              {s.worry && <p className="sv-a"><b>고민·도움받고 싶은 점</b>{s.worry}</p>}
+            </div>
+          </div>
+        );
+      })}
+      {show === 'done' && !doneList.length && <p className="muted">아직 제출한 분이 없어요.</p>}
+      {show === 'not' && (
+        <ul>
+          {notList.filter(match).map((p) => <li key={p.phone}>{p.name} <span className="muted small">{fmtPhone(p.phone)}</span></li>)}
+          {!notList.length && <li className="muted">모두 제출했어요 🎉</li>}
+        </ul>
+      )}
     </section>
   );
 }

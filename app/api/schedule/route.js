@@ -23,6 +23,7 @@ function clean(s) {
         .filter((x) => x.url)
         .slice(0, 10),
     };
+    if (v.survey === 'profile') day.survey = 'profile';
     if (day.event || day.homework || day.notice || day.videos.length) days[d] = day;
   }
   // 날짜와 상관없는 참고 영상 강의

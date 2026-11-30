@@ -27,7 +27,7 @@ export async function POST(req) {
     return Response.json({
       ok: true,
       people: people
-        .map((p) => ({ name: p.name, phone: p.phone, createdAt: p.createdAt, lastSeen: p.lastSeen || p.createdAt, blocked: !!p.blocked, done: p.done || {}, push: (p.subs || []).length }))
+        .map((p) => ({ name: p.name, phone: p.phone, createdAt: p.createdAt, lastSeen: p.lastSeen || p.createdAt, blocked: !!p.blocked, done: p.done || {}, push: (p.subs || []).length, survey: p.survey || null }))
         .sort((a, c) => String(a.createdAt).localeCompare(String(c.createdAt))),
     });
   } catch (err) {

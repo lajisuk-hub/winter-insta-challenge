@@ -113,6 +113,12 @@ export default function Home() {
     setMe(j.me);
   }, [me]);
 
+  const saveSurvey = useCallback(async (date, survey, photo) => {
+    const j = await api('/api/survey', { name: me.name, phone: me.phone, date, survey, photo, known: me.done });
+    setMe(j.me);
+    return j.me;
+  }, [me]);
+
   if (booting || !schedule) return <div className="center-load">불러오는 중…</div>;
 
   if (!me) {
@@ -254,6 +260,8 @@ export default function Home() {
           isFuture={openDay > today}
           onClose={() => setOpenDay('')}
           onSave={saveDone}
+          survey={me.survey}
+          onSurvey={saveSurvey}
         />
       )}
 
@@ -321,7 +329,7 @@ const oneLine = (t) => {
   return s.length > 40 ? s.slice(0, 40) + '…' : s;
 };
 
-function DayModal({ date, day, doneInfo, isFuture, onClose, onSave }) {
+function DayModal({ date, day, doneInfo, isFuture, onClose, onSave, survey, onSurvey }) {
   const [link, setLink] = useState(doneInfo?.link || '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -349,7 +357,12 @@ function DayModal({ date, day, doneInfo, isFuture, onClose, onSave }) {
         {(day?.videos || []).length > 0 && (
           <div className="sect"><div className="sect-t">🎬 녹화본</div>{day.videos.map((v, i) => <VideoView key={i} v={v} />)}</div>
         )}
-        {hw && (
+        {hw && day.survey === 'profile' && (
+          isFuture
+            ? <div className="done-box"><p className="muted">이 숙제는 {prettyDate(date)}에 할 수 있어요.</p></div>
+            : <SurveyForm date={date} prev={survey} isDone={!!doneInfo} onSubmit={onSurvey} />
+        )}
+        {hw && day.survey !== 'profile' && (
           <div className="done-box">
             {isFuture ? (
               <p className="muted">이 숙제는 {prettyDate(date)}에 할 수 있어요.</p>
@@ -373,6 +386,106 @@ function DayModal({ date, day, doneInfo, isFuture, onClose, onSave }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// 사진을 휴대폰에서 작게 줄여 JPEG 글자(dataURL)로 — 서버 한도(4.5MB) 안에 들어가게
+function shrinkImage(file, max = 1280) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const r = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * r);
+      c.height = Math.round(img.height * r);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('사진을 읽지 못했어요. 다른 사진(캡처 화면)으로 다시 골라 주세요.')); };
+    img.src = url;
+  });
+}
+
+// 「내 인스타 계정·목표」 설문 (12월 1일 숙제)
+function SurveyForm({ date, prev, isDone, onSubmit }) {
+  const p = prev || {};
+  const [f, setF] = useState({ account: p.account || '', followers: p.followers || '', reason: p.reason || '', goal: p.goal || '', worry: p.worry || '' });
+  const [photo, setPhoto] = useState(''); // 새로 고른 사진(dataURL)
+  const [oldPhoto, setOldPhoto] = useState(p.photo || '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [ok, setOk] = useState('');
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+  async function pickPhoto(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErr('');
+    try { setPhoto(await shrinkImage(file)); } catch (er) { setErr(er.message); }
+  }
+
+  async function submit() {
+    setErr('');
+    setOk('');
+    if (!f.account.trim() && !photo && !oldPhoto) return setErr('인스타그램 계정(아이디·프로필 주소)을 적거나 프로필 화면 사진을 올려 주세요.');
+    if (!f.reason.trim()) return setErr('「어린이집 계정을 운영하는 이유」를 적어 주세요.');
+    if (!f.goal.trim()) return setErr('「두 달 동안의 목표」를 적어 주세요.');
+    setBusy(true);
+    try {
+      const nm = await onSubmit(date, { ...f, removePhoto: !photo && !oldPhoto }, photo || undefined);
+      setOldPhoto(nm?.survey?.photo || '');
+      setOk('✅ 제출했어요! 숙제 완료로 표시됐어요. 고칠 게 있으면 고친 뒤 다시 눌러 주세요.');
+      setPhoto('');
+    } catch (er) { setErr(er.message); }
+    setBusy(false);
+  }
+
+  const shown = photo || oldPhoto;
+  return (
+    <div className="done-box survey">
+      <div className="sv-head">🙋 나의 인스타그램 챌린지 시작 카드</div>
+      <p className="hint" style={{ marginTop: 4 }}>원장님(연구소)이 읽고 두 달 동안 함께 챙겨 드려요. 편하게 적어 주세요.</p>
+
+      <div className="sv-q"><b>1. 내 어린이집 인스타그램 계정</b> <small>(아이디나 프로필 주소, 둘 중 편한 것)</small></div>
+      <input value={f.account} onChange={set('account')} placeholder="예) @haeoragi_kids 또는 https://www.instagram.com/…" autoCapitalize="none" autoCorrect="off" />
+      <p className="hint">💡 인스타 앱 → 내 프로필 → 「프로필 공유」 → 「링크 복사」 후 여기에 붙여 넣으면 돼요.</p>
+
+      <div className="sv-q"><b>2. 내 프로필 화면 사진</b> <small>(선택 · 주소를 모르면 캡처 사진만 올려도 돼요)</small></div>
+      {shown ? (
+        <div className="sv-photo">
+          <img src={shown} alt="내 프로필 화면" />
+          <div className="row">
+            <label className="btn ghost file-btn">다른 사진으로<input type="file" accept="image/*" onChange={pickPhoto} hidden /></label>
+            <button className="link-btn" onClick={() => { setPhoto(''); setOldPhoto(''); }}>사진 빼기</button>
+          </div>
+        </div>
+      ) : (
+        <label className="btn ghost file-btn sv-up">📷 프로필 화면 사진 올리기<input type="file" accept="image/*" onChange={pickPhoto} hidden /></label>
+      )}
+
+      <div className="sv-q"><b>3. 지금 팔로워 수</b> <small>(선택 · 두 달 뒤 얼마나 늘었는지 비교해요)</small></div>
+      <input value={f.followers} onChange={set('followers')} placeholder="예) 152명" inputMode="numeric" />
+
+      <div className="sv-q"><b>4. 내가 어린이집 계정을 운영하는 이유!</b></div>
+      <textarea rows={3} value={f.reason} onChange={set('reason')} placeholder="예) 부모님께 아이들의 하루를 생생하게 보여 드리고, 우리 원을 지역에 알리고 싶어서요." />
+
+      <div className="sv-q"><b>5. 두 달 동안 내가 이루고 싶은 목표</b></div>
+      <textarea rows={3} value={f.goal} onChange={set('goal')} placeholder="예) 일주일에 릴스 2개 올리기, 팔로워 300명 만들기, 입소 문의 받기" />
+
+      <div className="sv-q"><b>6. 지금 고민되거나 도움받고 싶은 점</b> <small>(선택)</small></div>
+      <textarea rows={2} value={f.worry} onChange={set('worry')} placeholder="예) 무엇을 올려야 할지 모르겠어요, 사진 찍을 시간이 없어요" />
+
+      {err && <p className="err">{err}</p>}
+      {ok && <p className="okmsg">{ok}</p>}
+      {isDone && !ok && <div className="done-ok" style={{ marginTop: 10 }}>✅ 제출 완료! 고칠 게 있으면 고친 뒤 다시 눌러 주세요.</div>}
+      <button className="btn primary big" disabled={busy} onClick={submit}>{busy ? '보내는 중…' : isDone ? '✏️ 고친 내용 다시 제출하기' : '✅ 제출하고 숙제 완료하기'}</button>
     </div>
   );
 }
