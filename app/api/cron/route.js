@@ -29,10 +29,11 @@ export async function GET(req) {
 
   let r;
   if (slot === 'morning') {
-    if (!day || (!day.event && !hasHomework(day) && !(day.videos || []).length)) return Response.json({ ok: true, skipped: 'nothing today', today });
+    if (!day || (!day.event && !day.push && !hasHomework(day) && !(day.videos || []).length)) return Response.json({ ok: true, skipped: 'nothing today', today });
     let body = '새 녹화본 영상이 올라왔어요.';
     if (hasHomework(day)) body = `오늘의 숙제: ${short(day.homework)}`;
     else if (day.event) body = `오늘 일정: ${short(day.event)}`;
+    if (day.push) body = day.push; // 관리자가 적은 아침 알림 문구가 있으면 그대로
     r = await pushToPeople(people, () => ({ title: `☀️ ${s.title}`, body, url: '/?d=' + today, tag: 'morning-' + today }), writeBack);
   } else {
     if (!hasHomework(day)) return Response.json({ ok: true, skipped: 'no homework today', today });

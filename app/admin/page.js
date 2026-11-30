@@ -6,7 +6,7 @@ import { kstToday, prettyDate, hasHomework, homeworkDaysUntil, allDays, START } 
 import { api } from '../lib/client';
 
 const PW_KEY = 'winter-challenge.admin.pw';
-const empty = { event: '', homework: '', notice: '', videos: [] };
+const empty = { event: '', homework: '', notice: '', push: '', videos: [] };
 
 export default function Admin() {
   const [pw, setPw] = useState('');
@@ -172,6 +172,9 @@ function PlanTab({ pw, schedule, setSchedule }) {
         <label className="radio" style={{ fontWeight: 600 }}>
           <input type="checkbox" checked={draft.survey === 'profile'} onChange={(e) => set('survey', e.target.checked ? 'profile' : '')} />
           {' '}🙋 이 날 숙제는 「인스타 시작 카드」(메인 사진·프로필 링크 → 어려운 점·두 달 목표) 설문으로 받기 <small>(답은 「계정·목표」 탭에서 봐요)</small>
+        </label>
+        <label>🔔 아침 9시 반 알림 문구 <small>(선택: 비우면 「오늘의 숙제: 숙제 첫 줄」로 자동으로 가요)</small>
+          <input value={draft.push || ''} onChange={(e) => set('push', e.target.value)} placeholder="예) 12월 1일부터 시작하는 인스타그램 챌린지! 오늘 숙제 확인하세요" />
         </label>
         <label>💡 안내 <small>(선택: 참고 링크, 준비물 등)</small>
           <textarea rows={3} value={draft.notice} onChange={(e) => set('notice', e.target.value)} />

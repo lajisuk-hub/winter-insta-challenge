@@ -24,6 +24,8 @@ function clean(s) {
         .slice(0, 10),
     };
     if (v.survey === 'profile') day.survey = 'profile';
+    const push = String(v.push || '').trim().slice(0, 200);
+    if (push) day.push = push; // 아침 알림 문구(비우면 숙제 첫 줄로 자동)
     if (day.event || day.homework || day.notice || day.videos.length) days[d] = day;
   }
   // 날짜와 상관없는 참고 영상 강의
