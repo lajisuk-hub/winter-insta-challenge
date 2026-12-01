@@ -547,7 +547,8 @@ function DiagTab({ pw }) {
   if (!rows) return <section className="card"><p className="muted">불러오는 중…</p></section>;
 
   const withD = rows.filter((r) => r.diag);
-  const avg = withD.length ? Math.round(withD.reduce((t, r) => t + (r.diag.total / r.diag.max) * 100, 0) / withD.length) : 0;
+  const scored = withD.filter((r) => r.diag.max > 0 && !r.diag.unreadable);
+  const avg = scored.length ? Math.round(scored.reduce((t, r) => t + (r.diag.total / r.diag.max) * 100, 0) / scored.length) : 0;
   const pubN = withD.filter((r) => r.diag.published).length;
   // 우리 챌린지 분들이 가장 많이 놓친 항목(만점 대비 평균이 낮은 순)
   const agg = {};
@@ -557,7 +558,7 @@ function DiagTab({ pw }) {
   }));
   const weak = Object.entries(agg).map(([k, v]) => [k, Math.round((v.s / v.m) * 100)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
 
-  const score = (r) => (r.diag ? r.diag.total / r.diag.max : -1);
+  const score = (r) => (r.diag ? (r.diag.max ? r.diag.total / r.diag.max : 0) : -1);
   const list = rows
     .filter((r) => show === 'all' || (show === 'none' ? !r.diag : show === 'pub' ? r.diag?.published : r.diag && !r.diag.published))
     .filter((r) => !q || r.name.includes(q) || (r.survey.instaId || '').includes(q))
@@ -601,7 +602,7 @@ function DiagTab({ pw }) {
               <div className="dga-head">
                 <b>{r.name}</b>
                 {r.survey.instaId && <a className="small" href={r.survey.profileUrl || `https://www.instagram.com/${r.survey.instaId}/`} target="_blank" rel="noreferrer">@{r.survey.instaId}</a>}
-                {d ? <span className="dga-score">{d.total}/{d.max}</span> : <span className="muted small">진단 없음{r.survey.photo ? '' : '(캡처 사진이 없어요)'}</span>}
+                {d ? <span className="dga-score">{d.unreadable ? '사진 다시' : `${d.total}/${d.max}`}</span> : <span className="muted small">진단 없음{r.survey.photo ? '' : '(캡처 사진이 없어요)'}</span>}
                 {d && <span className={'dga-pub ' + (d.published ? 'on' : '')}>{d.published ? '공개됨' : '공개 전'}</span>}
               </div>
               {d && <p className="small" style={{ margin: '6px 0' }}>{d.summary}</p>}

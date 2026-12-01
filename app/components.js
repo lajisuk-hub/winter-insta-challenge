@@ -104,13 +104,17 @@ export function DiagView({ d }) {
   return (
     <div className="dg">
       <div className="dg-top">
-        <div className="dg-score" style={{ '--p': pct }}>
-          <b>{d.total}</b><span>/ {d.max}점</span>
-        </div>
+        {d.unreadable ? (
+          <div className="dg-score" style={{ '--p': 0 }}><b>📷</b><span>다시 보기</span></div>
+        ) : (
+          <div className="dg-score" style={{ '--p': pct }}>
+            <b>{d.total}</b><span>/ {d.max}점</span>
+          </div>
+        )}
         <div>
           {d.type && <span className="dg-type">{d.type === '원' ? '어린이집 계정' : d.type === '개인' ? '원장·교사 개인 계정' : '계정'}</span>}
           <p className="dg-sum">{d.summary}</p>
-          <p className="muted small">캡처 사진 한 장으로 볼 수 있는 항목만 점수로 매겼어요. 처음엔 대부분 30~50점대예요.</p>
+          <p className="muted small">{d.unreadable ? '보내 주신 사진이 프로필 전체 화면이 아니어서 점수를 매기기 어려웠어요. 아래 방법으로 다시 캡처해 보세요.' : '캡처 사진 한 장으로 볼 수 있는 항목만 점수로 매겼어요. 처음엔 대부분 30~50점대예요.'}</p>
         </div>
       </div>
 

@@ -177,7 +177,7 @@ export default function Home() {
       {diag && (
         <section className="card diag-card" onClick={() => setShowDiag(true)}>
           <span className="dc-ic">📋</span>
-          <div><div><b>내 프로필 진단표</b>가 도착했어요</div><div className="muted small">{diag.total} / {diag.max}점 · 오늘 바꿀 것 3가지와 소개글 예시</div></div>
+          <div><div><b>내 프로필 진단표</b>가 도착했어요</div><div className="muted small">{diag.unreadable ? '프로필 화면을 다시 캡처하는 방법' : `${diag.total} / ${diag.max}점 · 오늘 바꿀 것 3가지와 소개글 예시`}</div></div>
           <span className="dc-go">보기 ›</span>
         </section>
       )}
