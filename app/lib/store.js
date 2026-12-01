@@ -12,6 +12,8 @@ const KEEP = 6;
 export const phoneDigits = (p) => String(p || '').replace(/\D/g, '');
 export const pPath = (digits) => `p/${digits}`;
 export const SCHEDULE_PATH = 'config/schedule';
+// 프로필 진단표는 참여자 기록과 따로 둔다(참여자가 숙제를 저장할 때 진단표를 덮어쓰지 않게)
+export const dPath = (digits) => `diag/${digits}`;
 
 async function fetchJson(url) {
   try {
@@ -67,8 +69,12 @@ export async function writeJson(key, obj) {
 }
 
 // 참여자 전체 읽기 (관리자 화면·자동 알림에서만)
-export async function readAllParticipants() {
-  const blobs = await listAll(`${PREFIX}p/`);
+export async function readAllParticipants() { return readAllUnder('p/'); }
+// 진단표 전체 읽기 (관리자 화면에서만)
+export async function readAllDiags() { return readAllUnder('diag/'); }
+
+async function readAllUnder(base) {
+  const blobs = await listAll(`${PREFIX}${base}`);
   const groups = new Map();
   for (const b of blobs) {
     const folder = b.pathname.slice(0, b.pathname.lastIndexOf('/'));

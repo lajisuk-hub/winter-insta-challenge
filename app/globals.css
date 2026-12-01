@@ -340,3 +340,45 @@ label small { font-weight: 400; color: var(--muted); }
 .admin-link { display: inline-block; margin-top: 10px; color: var(--muted); font-size: 13px; text-decoration: underline; }
 
 .try-link { display: inline-block; margin-top: 6px; font-weight: 700; color: var(--pink); }
+
+/* ── 프로필 진단표 ── */
+.diag-card { cursor: pointer; display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, #fff4fa, #fff8e6); border: 2px solid #f7b6cf; }
+.diag-card .dc-ic { font-size: 30px; }
+.diag-card b { color: var(--pink); }
+.diag-card .dc-go { margin-left: auto; font-weight: 800; color: var(--pink); white-space: nowrap; }
+.dg-top { display: flex; gap: 14px; align-items: center; }
+.dg-score { flex: 0 0 96px; height: 96px; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  background: radial-gradient(closest-side, #fff 76%, transparent 77%), conic-gradient(var(--pink) calc(var(--p) * 1%), #f2e6ea 0); }
+.dg-score b { font-size: 30px; line-height: 1; color: var(--pink); }
+.dg-score span { font-size: 12px; color: #8a7d80; }
+.dg-type { display: inline-block; background: #f3ecff; color: #6b3fa0; font-weight: 700; font-size: 12px; border-radius: 99px; padding: 2px 10px; }
+.dg-sum { font-weight: 800; margin: 6px 0 2px; }
+.dg-box { border-radius: 14px; padding: 10px 14px; margin-top: 12px; }
+.dg-box h4 { margin: 2px 0 6px; }
+.dg-box ol, .dg-box ul { margin: 0; padding-left: 20px; }
+.dg-box li { margin: 4px 0; }
+.dg-box.today { background: #fff4d6; }
+.dg-box.good { background: #e9f6e6; }
+.dg-h { margin: 18px 0 8px; }
+.dg-items { display: grid; gap: 8px; }
+@media (min-width: 700px) { .dg-items { grid-template-columns: 1fr 1fr; } }
+.dg-item { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.dg-item-head { display: flex; justify-content: space-between; }
+.dg-item p { margin: 4px 0 0; font-size: 14px; color: #5c5256; }
+.dg-bar { height: 6px; background: #f2e6ea; border-radius: 99px; margin-top: 4px; overflow: hidden; }
+.dg-bar i { display: block; height: 100%; background: var(--pink); border-radius: 99px; }
+.dg-ex { display: flex; gap: 8px; align-items: flex-start; border: 1.5px dashed #f0c3d4; border-radius: 12px; padding: 8px 10px; margin-top: 6px; }
+.dg-ex span { flex: 1; white-space: pre-line; }
+.dg-ex.bio span { font-size: 14px; }
+.dg-copy { flex: 0 0 auto; border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.dg-memo { background: #f6f2f3; border-radius: 12px; padding: 8px 12px; }
+/* 관리자: 진단 목록 */
+.dga-row { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; display: grid; grid-template-columns: 90px 1fr; gap: 12px; }
+.dga-row img { width: 90px; border-radius: 10px; border: 1px solid var(--line); }
+.dga-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dga-score { font-weight: 900; color: var(--pink); font-size: 20px; }
+.dga-pub { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 9px; background: #eee; }
+.dga-pub.on { background: #e3f4df; color: #2f7a35; }
+.dga-open { margin-top: 10px; grid-column: 1 / -1; border-top: 1px dashed var(--line); padding-top: 10px; }
+.dga-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.dga-stats span { background: #fff4d6; border-radius: 10px; padding: 6px 10px; font-size: 14px; }

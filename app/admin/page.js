@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { Calendar, VideoView } from '../components';
+import { Calendar, VideoView, DiagView } from '../components';
 import { kstToday, prettyDate, hasHomework, homeworkDaysUntil, allDays, START } from '../lib/dates';
 import { api } from '../lib/client';
 
@@ -64,6 +64,7 @@ export default function Admin() {
         <button className={tab === 'refs' ? 'on' : ''} onClick={() => setTab('refs')}>📚 참고영상</button>
         <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>👥 참여자</button>
         <button className={tab === 'survey' ? 'on' : ''} onClick={() => setTab('survey')}>🙋 계정·목표</button>
+        <button className={tab === 'diag' ? 'on' : ''} onClick={() => setTab('diag')}>📋 프로필 진단</button>
         <button className={tab === 'push' ? 'on' : ''} onClick={() => setTab('push')}>🔔 알림</button>
         <button className={tab === 'set' ? 'on' : ''} onClick={() => setTab('set')}>⚙️ 기본</button>
       </nav>
@@ -71,6 +72,7 @@ export default function Admin() {
       {tab === 'refs' && <RefsTab pw={pw} schedule={schedule} setSchedule={setSchedule} />}
       {tab === 'people' && <PeopleTab pw={pw} schedule={schedule} />}
       {tab === 'survey' && <SurveyTab pw={pw} />}
+      {tab === 'diag' && <DiagTab pw={pw} />}
       {tab === 'push' && <PushTab pw={pw} />}
       {tab === 'set' && <SettingsTab pw={pw} schedule={schedule} setSchedule={setSchedule} />}
     </main>
@@ -503,6 +505,120 @@ function SurveyTab({ pw }) {
           {!notList.length && <li className="muted">모두 제출했어요 🎉</li>}
         </ul>
       )}
+    </section>
+  );
+}
+
+// 프로필 진단표 모아보기 — 관리자만 전체를 본다. 참여자에게는 「공개」한 본인 것만 보인다.
+function DiagTab({ pw }) {
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState('');
+  const [open, setOpen] = useState('');
+  const [show, setShow] = useState('all');
+  const [sort, setSort] = useState('low');
+  const [q, setQ] = useState('');
+  const [notify, setNotify] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  async function load() {
+    setErr('');
+    try {
+      const [a, d] = await Promise.all([api('/api/admin', { pw }), api('/api/diag', { pw })]);
+      const byPhone = new Map((d.diags || []).map((x) => [x.phone, x]));
+      setRows(a.people.filter((p) => !p.blocked && p.survey).map((p) => ({ ...p, diag: byPhone.get(p.phone) || null })));
+    } catch (e) { setErr(e.message); }
+  }
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  async function publish(phones, published) {
+    if (!phones.length) return;
+    if (phones.length > 1 && !confirm(`${phones.length}명의 진단표를 ${published ? '공개' : '비공개로'} 할까요?${published && notify ? '\n(알림을 켠 분께는 「진단표가 도착했어요」 알림이 가요)' : ''}`)) return;
+    setBusy(true); setMsg('');
+    try {
+      const r = await api('/api/diag', { pw, publish: phones, published, notify });
+      setMsg(`${r.changed}명 ${published ? '공개' : '비공개'} 완료${published && notify ? ` · 알림 ${r.sent}건 보냄` : ''}`);
+      await load();
+    } catch (e) { setMsg(e.message); }
+    setBusy(false);
+  }
+
+  if (err) return <section className="card"><p className="err">{err}</p><button className="btn ghost" onClick={load}>다시 불러오기</button></section>;
+  if (!rows) return <section className="card"><p className="muted">불러오는 중…</p></section>;
+
+  const withD = rows.filter((r) => r.diag);
+  const avg = withD.length ? Math.round(withD.reduce((t, r) => t + (r.diag.total / r.diag.max) * 100, 0) / withD.length) : 0;
+  const pubN = withD.filter((r) => r.diag.published).length;
+  // 우리 챌린지 분들이 가장 많이 놓친 항목(만점 대비 평균이 낮은 순)
+  const agg = {};
+  withD.forEach((r) => (r.diag.items || []).forEach((it) => {
+    if (it.s == null) return;
+    agg[it.k] = agg[it.k] || { s: 0, m: 0 }; agg[it.k].s += it.s; agg[it.k].m += it.m;
+  }));
+  const weak = Object.entries(agg).map(([k, v]) => [k, Math.round((v.s / v.m) * 100)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+
+  const score = (r) => (r.diag ? r.diag.total / r.diag.max : -1);
+  const list = rows
+    .filter((r) => show === 'all' || (show === 'none' ? !r.diag : show === 'pub' ? r.diag?.published : r.diag && !r.diag.published))
+    .filter((r) => !q || r.name.includes(q) || (r.survey.instaId || '').includes(q))
+    .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : sort === 'high' ? score(b) - score(a) : score(a) - score(b)));
+  const unpublished = list.filter((r) => r.diag && !r.diag.published).map((r) => r.phone);
+
+  return (
+    <section className="card">
+      <div className="row between">
+        <div>
+          진단 <b className="pink">{withD.length}</b>명 · 평균 <b>{avg}</b>점(100점 기준) · 공개 <b>{pubN}</b>명
+          <div className="muted small">참여자에게는 「공개」한 <b>본인 진단표만</b> 보여요. 다른 분 것은 절대 안 보여요.</div>
+        </div>
+        <button className="btn ghost" onClick={load}>🔄 새로고침</button>
+      </div>
+      {weak.length > 0 && (
+        <div className="dga-stats">
+          <b>많이 놓친 항목</b>
+          {weak.map(([k, v], i) => <span key={k}>{i + 1}. {k} <small className="muted">평균 {v}%</small></span>)}
+        </div>
+      )}
+      <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름이나 인스타 아이디로 찾기" />
+      <div className="filter-row">
+        {[['all', '전체'], ['unpub', '공개 전'], ['pub', '공개됨'], ['none', '진단 없음']].map(([k, t]) => <button key={k} className={show === k ? 'on' : ''} onClick={() => setShow(k)}>{t}</button>)}
+        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="low">점수 낮은 순</option><option value="high">점수 높은 순</option><option value="name">이름 순</option>
+        </select>
+      </div>
+      <div className="row">
+        <label className="small"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> 공개할 때 그분께 알림도 보내기</label>
+        <button className="btn primary" disabled={busy || !unpublished.length} onClick={() => publish(unpublished, true)}>📢 아래 목록의 공개 전 {unpublished.length}명 모두 공개</button>
+      </div>
+      {msg && <p className="muted">{msg}</p>}
+
+      {list.map((r) => {
+        const d = r.diag;
+        return (
+          <div key={r.phone} className="dga-row">
+            <div>{r.survey.photo ? <a href={r.survey.photo} target="_blank" rel="noreferrer"><img src={r.survey.photo} alt={`${r.name} 프로필 화면`} /></a> : <div className="sv-noshot">사진 없음</div>}</div>
+            <div>
+              <div className="dga-head">
+                <b>{r.name}</b>
+                {r.survey.instaId && <a className="small" href={r.survey.profileUrl || `https://www.instagram.com/${r.survey.instaId}/`} target="_blank" rel="noreferrer">@{r.survey.instaId}</a>}
+                {d ? <span className="dga-score">{d.total}/{d.max}</span> : <span className="muted small">진단 없음{r.survey.photo ? '' : '(캡처 사진이 없어요)'}</span>}
+                {d && <span className={'dga-pub ' + (d.published ? 'on' : '')}>{d.published ? '공개됨' : '공개 전'}</span>}
+              </div>
+              {d && <p className="small" style={{ margin: '6px 0' }}>{d.summary}</p>}
+              {d && (
+                <div className="row">
+                  <button className="btn ghost" onClick={() => setOpen(open === r.phone ? '' : r.phone)}>{open === r.phone ? '접기' : '진단표 펼쳐 보기'}</button>
+                  {d.published
+                    ? <button className="link-btn" disabled={busy} onClick={() => publish([r.phone], false)}>비공개로 돌리기</button>
+                    : <button className="btn primary" disabled={busy} onClick={() => publish([r.phone], true)}>이분께 공개</button>}
+                </div>
+              )}
+            </div>
+            {open === r.phone && d && <div className="dga-open"><DiagView d={d} /></div>}
+          </div>
+        );
+      })}
+      {!list.length && <p className="muted">해당하는 분이 없어요.</p>}
     </section>
   );
 }

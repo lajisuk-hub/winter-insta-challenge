@@ -1,5 +1,15 @@
 // 참여자 입장: 이름+전화번호로 들어오면 기록을 만들거나 불러온다.
-import { readJson, writeJson, pPath, phoneDigits, publicRec, sameName, BLOCKED_MSG } from '../../lib/store';
+import { readJson, writeJson, pPath, dPath, phoneDigits, publicRec, sameName, BLOCKED_MSG } from '../../lib/store';
+
+// 관리자가 「공개」한 본인 진단표만 함께 보낸다(다른 사람 것은 절대 안 보냄)
+async function myDiag(digits) {
+  try {
+    const d = await readJson(dPath(digits));
+    if (!d || !d.published) return null;
+    const { phone, savedAt, ...rest } = d;
+    return rest;
+  } catch (e) { return null; }
+}
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,7 +46,7 @@ export async function POST(req) {
         rec = { ...rec, lastSeen: new Date().toISOString() };
         try { await writeJson(pPath(digits), rec); } catch (e) { /* 기록 못 해도 입장은 됨 */ }
       }
-      return Response.json({ ok: true, me: publicRec(rec) });
+      return Response.json({ ok: true, me: { ...publicRec(rec), diag: await myDiag(digits) } });
     }
     const now = new Date().toISOString();
     rec = { name, phone: digits, createdAt: now, lastSeen: now, done: {}, subs: [] };

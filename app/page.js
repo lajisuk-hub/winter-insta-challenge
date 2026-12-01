@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calendar, VideoView, RichText } from './components';
+import { Calendar, VideoView, RichText, DiagView } from './components';
 import InstallGuide from './InstallGuide';
 import { kstToday, prettyDate, hasHomework, missedDays, homeworkDaysUntil, inRange, START, allDays } from './lib/dates';
 import {
@@ -33,6 +33,8 @@ export default function Home() {
   const [showGuide, setShowGuide] = useState(false);
   const [schedule, setSchedule] = useState(null);
   const [me, setMe] = useState(null);
+  const [diag, setDiag] = useState(null); // 관리자가 공개한 내 프로필 진단표(본인 것만)
+  const [showDiag, setShowDiag] = useState(false);
   const [booting, setBooting] = useState(true);
   const [form, setForm] = useState({ name: '', phone: '' });
   const [msg, setMsg] = useState('');
@@ -55,6 +57,7 @@ export default function Home() {
         try {
           const j = await api('/api/join', saved);
           setMe(j.me);
+          setDiag(j.me?.diag || null);
           afterLogin();
         } catch (e) { setMsg(e.message); }
       }
@@ -76,6 +79,7 @@ export default function Home() {
     try {
       const body = { name: form.name.trim(), phone: form.phone.trim() };
       const j = await api('/api/join', body);
+      setDiag(j.me?.diag || null);
       try { localStorage.setItem(LOGIN_KEY, JSON.stringify(body)); } catch (err) { /* 기억 못 해도 입장은 됨 */ }
       setMe(j.me);
       afterLogin();
@@ -94,6 +98,7 @@ export default function Home() {
     if (!confirm('이 기기에서 나가시겠어요? (기록은 그대로 남아요)')) return;
     try { localStorage.removeItem(LOGIN_KEY); } catch (e) { /* 무시 */ }
     setMe(null);
+    setDiag(null);
     setShowMissed(false);
   }
 
@@ -168,6 +173,14 @@ export default function Home() {
         </div>
         <div className="bar"><i style={{ width: hwSoFar.length ? `${(doneCount / hwSoFar.length) * 100}%` : '0%' }} /></div>
       </section>
+
+      {diag && (
+        <section className="card diag-card" onClick={() => setShowDiag(true)}>
+          <span className="dc-ic">📋</span>
+          <div><div><b>내 프로필 진단표</b>가 도착했어요</div><div className="muted small">{diag.total} / {diag.max}점 · 오늘 바꿀 것 3가지와 소개글 예시</div></div>
+          <span className="dc-go">보기 ›</span>
+        </section>
+      )}
 
       <AlarmCard me={me} onGuide={() => setShowGuide(true)} />
 
@@ -269,7 +282,17 @@ export default function Home() {
 
       <footer className="foot">{ORG}에서 진행하는 인스타그램 챌린지<br /><a className="admin-link" href="/admin">🔐 관리자 페이지로 이동</a></footer>
 
-      {showMissed && !openDay && !showGuide && (
+      {showDiag && diag && (
+        <div className="modal-bg" onClick={() => setShowDiag(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head"><h3>📋 {me.name} 님의 프로필 진단표</h3><button className="x" onClick={() => setShowDiag(false)} aria-label="닫기">✕</button></div>
+            <DiagView d={diag} />
+            <button className="btn primary big" onClick={() => setShowDiag(false)}>닫기</button>
+          </div>
+        </div>
+      )}
+
+      {showMissed && !openDay && !showGuide && !showDiag && (
         <MissedPopup
           missed={pastMissed}
           todayPending={todayHasHw && !done[today]}
