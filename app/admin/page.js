@@ -6,7 +6,7 @@ import { kstToday, prettyDate, hasHomework, homeworkDaysUntil, allDays, START } 
 import { api } from '../lib/client';
 
 const PW_KEY = 'winter-challenge.admin.pw';
-const empty = { event: '', homework: '', notice: '', push: '', videos: [] };
+const empty = { event: '', homework: '', notice: '', push: '', copy: '', videos: [] };
 
 export default function Admin() {
   const [pw, setPw] = useState('');
@@ -177,6 +177,9 @@ function PlanTab({ pw, schedule, setSchedule }) {
         </label>
         <label>🔔 아침 9시 반 알림 문구 <small>(선택: 비우면 「오늘의 숙제: 숙제 첫 줄」로 자동으로 가요)</small>
           <input value={draft.push || ''} onChange={(e) => set('push', e.target.value)} placeholder="예) 12월 1일부터 시작하는 인스타그램 챌린지! 오늘 숙제 확인하세요" />
+        </label>
+        <label>📋 한 번에 복사할 글 <small>(선택: 캡션처럼 참여자가 「복사하기」 단추 하나로 통째 복사할 글)</small>
+          <textarea rows={5} value={draft.copy || ''} onChange={(e) => set('copy', e.target.value)} />
         </label>
         <label>💡 안내 <small>(선택: 참고 링크, 준비물 등)</small>
           <textarea rows={3} value={draft.notice} onChange={(e) => set('notice', e.target.value)} />

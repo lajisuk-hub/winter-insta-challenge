@@ -26,6 +26,8 @@ function clean(s) {
     if (v.survey === 'profile') day.survey = 'profile';
     const push = String(v.push || '').trim().slice(0, 200);
     if (push) day.push = push; // 아침 알림 문구(비우면 숙제 첫 줄로 자동)
+    const copy = String(v.copy || '').trim().slice(0, 3000);
+    if (copy) day.copy = copy; // 「한 번에 복사하기」 단추로 복사할 글(캡션 등)
     if (day.event || day.homework || day.notice || day.videos.length) days[d] = day;
   }
   // 날짜와 상관없는 참고 영상 강의

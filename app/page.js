@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, VideoView, RichText, DiagView } from './components';
+import { Calendar, VideoView, RichText, DiagView, CopyBox } from './components';
 import InstallGuide from './InstallGuide';
 import { kstToday, prettyDate, hasHomework, missedDays, homeworkDaysUntil, inRange, START, allDays } from './lib/dates';
 import {
@@ -197,6 +197,7 @@ export default function Home() {
           {todayHasHw ? (
             <div className="today-hw">
               <RichText text={days[today].homework} />
+              {days[today].copy && <CopyBox text={days[today].copy} />}
               <div className={'today-state ' + (done[today] ? 'ok' : '')}>{done[today] ? <><img className="mini-char" src="/chars/baby.webp" alt="" />✅ 오늘 숙제 완료! 최고예요</> : '👉 눌러서 숙제하고 완료 표시하기'}</div>
             </div>
           ) : <div className="muted">오늘은 숙제가 없어요.</div>}
@@ -384,6 +385,7 @@ function DayModal({ date, day, doneInfo, isFuture, onClose, onSave, survey, onSu
         {!day && <p className="muted">이 날은 아직 등록된 일정이 없어요.</p>}
         {day?.event && <div className="sect"><div className="sect-t">📌 일정</div><RichText text={day.event} /></div>}
         {hw && <div className="sect hw"><div className="sect-t">✏️ 숙제</div><RichText text={day.homework} /></div>}
+        {day?.copy && <CopyBox text={day.copy} />}
         {day?.notice && <div className="sect"><div className="sect-t">💡 안내</div><RichText text={day.notice} /></div>}
         {(day?.videos || []).length > 0 && (
           <div className="sect"><div className="sect-t">🎬 녹화본</div>{day.videos.map((v, i) => <VideoView key={i} v={v} />)}</div>

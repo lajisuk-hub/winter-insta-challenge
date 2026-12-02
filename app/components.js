@@ -185,3 +185,33 @@ export function DiagView({ d }) {
     </div>
   );
 }
+
+// 캡션처럼 길게 복사해야 하는 글: 단추 하나로 통째 복사
+export function CopyBox({ text, title = '📋 복사해서 쓰는 캡션 글' }) {
+  const [ok, setOk] = useState(false);
+  async function copy(e) {
+    e.stopPropagation();
+    let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch {}
+    if (!done) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      try { done = document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    }
+    setOk(done ? 'ok' : 'fail');
+    setTimeout(() => setOk(false), 4000);
+  }
+  return (
+    <div className="sect copy-box" onClick={(e) => e.stopPropagation()}>
+      <div className="sect-t">{title}</div>
+      <button className="btn primary big copy-btn" onClick={copy}>
+        {ok === 'ok' ? '✅ 복사됐어요! 인스타 캡션 칸에 붙여 넣으세요' : '📋 캡션 글 한 번에 복사하기'}
+      </button>
+      {ok === 'fail' && <p className="muted">복사가 안 되면 아래 글을 길게 눌러 「전체 선택 → 복사」 해 주세요.</p>}
+      <div className="copy-text">{text}</div>
+    </div>
+  );
+}
+

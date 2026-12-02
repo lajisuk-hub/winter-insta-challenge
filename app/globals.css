@@ -397,3 +397,6 @@ label small { font-weight: 400; color: var(--muted); }
 .dg-diff.up { color: #1f9d55; }
 .dg-diff.down { color: #c0392b; }
 .dga-self { font-size: 12px; font-weight: 700; color: #1f9d55; background: #eaf7ef; border-radius: 99px; padding: 2px 8px; }
+.copy-box { background: #fffbea; border: 1.5px solid #f6dc8a; }
+.copy-btn { margin-top: 4px; }
+.copy-text { margin-top: 10px; white-space: pre-wrap; font-size: 14px; line-height: 1.6; color: #555; max-height: 180px; overflow: auto; background: #fff; border-radius: 10px; padding: 10px 12px; -webkit-user-select: text; user-select: text; }
