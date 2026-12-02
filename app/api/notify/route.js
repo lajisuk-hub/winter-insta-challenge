@@ -18,6 +18,7 @@ export async function POST(req) {
     const today = kstToday();
     let people = (await readAllParticipants()).filter((p) => !p.blocked);
     if (b.target === 'notDoneToday') people = people.filter((p) => !(p.done || {})[today]);
+    if (Array.isArray(b.phones)) { const set = new Set(b.phones.map(String)); people = people.filter((p) => set.has(p.phone)); }
     const r = await pushToPeople(
       people,
       () => ({ title: title || s.title, body, url: '/', tag: 'admin-' + Date.now() }),
