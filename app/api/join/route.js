@@ -1,4 +1,5 @@
 // 참여자 입장: 이름+전화번호로 들어오면 기록을 만들거나 불러온다.
+import { kstToday } from '../../lib/dates';
 import { readJson, writeJson, pPath, dPath, phoneDigits, publicRec, sameName, BLOCKED_MSG } from '../../lib/store';
 
 // 관리자가 「공개」한 본인 진단표만 함께 보낸다(다른 사람 것은 절대 안 보냄)
@@ -6,8 +7,9 @@ async function myDiag(digits) {
   try {
     const d = await readJson(dPath(digits));
     if (!d || !d.published) return null;
-    const { phone, savedAt, ...rest } = d;
-    return rest;
+    const { phone, savedAt, history, ...rest } = d;
+    const used = (history || []).filter((h) => h.by === 'self' && h.day === kstToday()).length;
+    return { ...rest, left: Math.max(0, 5 - used) };
   } catch (e) { return null; }
 }
 

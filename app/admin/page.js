@@ -510,6 +510,14 @@ function SurveyTab({ pw }) {
 }
 
 // 프로필 진단표 모아보기 — 관리자만 전체를 본다. 참여자에게는 「공개」한 본인 것만 보인다.
+// 참여자가 직접 다시 받은 횟수와 처음→지금 점수(100점 기준)
+const selfN = (d) => (d?.history || []).filter((h) => h.by === 'self').length;
+function trail(d) {
+  const p = (x) => (x && !x.unreadable && x.max ? Math.round((x.total / x.max) * 100) : null);
+  const a = p(d.first), b = p(d);
+  return a != null && b != null ? ` · ${a}→${b}점` : '';
+}
+
 function DiagTab({ pw }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
@@ -526,7 +534,7 @@ function DiagTab({ pw }) {
     try {
       const [a, d] = await Promise.all([api('/api/admin', { pw }), api('/api/diag', { pw })]);
       const byPhone = new Map((d.diags || []).map((x) => [x.phone, x]));
-      setRows(a.people.filter((p) => !p.blocked && p.survey).map((p) => ({ ...p, diag: byPhone.get(p.phone) || null })));
+      setRows(a.people.filter((p) => !p.blocked && (p.survey || byPhone.has(p.phone))).map((p) => ({ ...p, survey: p.survey || {}, diag: byPhone.get(p.phone) || null })));
     } catch (e) { setErr(e.message); }
   }
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -597,13 +605,14 @@ function DiagTab({ pw }) {
         const d = r.diag;
         return (
           <div key={r.phone} className="dga-row">
-            <div>{r.survey.photo ? <a href={r.survey.photo} target="_blank" rel="noreferrer"><img src={r.survey.photo} alt={`${r.name} 프로필 화면`} /></a> : <div className="sv-noshot">사진 없음</div>}</div>
+            <div>{(d?.photo || r.survey.photo) ? <a href={d?.photo || r.survey.photo} target="_blank" rel="noreferrer"><img src={d?.photo || r.survey.photo} alt={`${r.name} 프로필 화면`} /></a> : <div className="sv-noshot">사진 없음</div>}</div>
             <div>
               <div className="dga-head">
                 <b>{r.name}</b>
                 {r.survey.instaId && <a className="small" href={r.survey.profileUrl || `https://www.instagram.com/${r.survey.instaId}/`} target="_blank" rel="noreferrer">@{r.survey.instaId}</a>}
                 {d ? <span className="dga-score">{d.unreadable ? '사진 다시' : `${d.total}/${d.max}`}</span> : <span className="muted small">진단 없음{r.survey.photo ? '' : '(캡처 사진이 없어요)'}</span>}
                 {d && <span className={'dga-pub ' + (d.published ? 'on' : '')}>{d.published ? '공개됨' : '공개 전'}</span>}
+                {selfN(d) > 0 && <span className="dga-self">🔁 직접 {selfN(d)}번{trail(d)}</span>}
               </div>
               {d && <p className="small" style={{ margin: '6px 0' }}>{d.summary}</p>}
               {d && (

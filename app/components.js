@@ -98,6 +98,27 @@ function CopyBtn({ text }) {
   return <button type="button" className="dg-copy" onClick={copy}>{ok ? '✅ 복사됨' : '📋 복사'}</button>;
 }
 
+// 처음 → 지난번 → 이번 점수 비교(100점 기준으로 맞춰서)
+function ScoreTrail({ d }) {
+  if (d.unreadable) return null;
+  const p = (x) => (x && !x.unreadable && x.max ? Math.round((x.total / x.max) * 100) : null);
+  const now = p(d);
+  const first = p(d.first);
+  const prev = p(d.prev);
+  if (now == null || (first == null && prev == null)) return null;
+  const base = prev ?? first;
+  const diff = now - base;
+  return (
+    <div className="dg-trail">
+      <span className="muted small">100점 기준</span>
+      {first != null && <span>처음 <b>{first}</b></span>}
+      {prev != null && (first == null || d.prev.at !== d.first?.at) && <span>→ 지난번 <b>{prev}</b></span>}
+      <span>→ 이번 <b className="pink">{now}</b></span>
+      <span className={'dg-diff ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : '')}>{diff > 0 ? `▲ ${diff}점 올랐어요!` : diff < 0 ? `▼ ${-diff}` : '그대로예요'}</span>
+    </div>
+  );
+}
+
 export function DiagView({ d }) {
   if (!d) return null;
   const pct = d.max ? Math.round((d.total / d.max) * 100) : 0;
@@ -117,6 +138,8 @@ export function DiagView({ d }) {
           <p className="muted small">{d.unreadable ? '보내 주신 사진이 프로필 전체 화면이 아니어서 점수를 매기기 어려웠어요. 아래 방법으로 다시 캡처해 보세요.' : '캡처 사진 한 장으로 볼 수 있는 항목만 점수로 매겼어요. 처음엔 대부분 30~50점대예요.'}</p>
         </div>
       </div>
+
+      <ScoreTrail d={d} />
 
       {(d.today || []).length > 0 && (
         <div className="dg-box today">

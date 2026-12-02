@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, VideoView, RichText, DiagView } from './components';
 import InstallGuide from './InstallGuide';
 import { kstToday, prettyDate, hasHomework, missedDays, homeworkDaysUntil, inRange, START, allDays } from './lib/dates';
@@ -174,11 +174,17 @@ export default function Home() {
         <div className="bar"><i style={{ width: hwSoFar.length ? `${(doneCount / hwSoFar.length) * 100}%` : '0%' }} /></div>
       </section>
 
-      {diag && (
+      {diag ? (
         <section className="card diag-card" onClick={() => setShowDiag(true)}>
           <span className="dc-ic">📋</span>
-          <div><div><b>내 프로필 진단표</b>가 도착했어요</div><div className="muted small">{diag.unreadable ? '프로필 화면을 다시 캡처하는 방법' : `${diag.total} / ${diag.max}점 · 오늘 바꿀 것 3가지와 소개글 예시`}</div></div>
+          <div><div><b>내 프로필 진단표</b>{diag.by === 'self' ? '' : '가 도착했어요'}</div><div className="muted small">{diag.unreadable ? '프로필 화면을 다시 캡처해 진단받아 보세요' : `${diag.total} / ${diag.max}점 · 고친 뒤 다시 진단받을 수 있어요`}</div></div>
           <span className="dc-go">보기 ›</span>
+        </section>
+      ) : (
+        <section className="card diag-card" onClick={() => setShowDiag(true)}>
+          <span className="dc-ic">📋</span>
+          <div><div><b>내 프로필 진단받기</b></div><div className="muted small">프로필 화면 캡처 한 장이면 1분 안에 점수와 고칠 점이 나와요</div></div>
+          <span className="dc-go">해 보기 ›</span>
         </section>
       )}
 
@@ -282,12 +288,14 @@ export default function Home() {
 
       <footer className="foot">{ORG}에서 진행하는 인스타그램 챌린지<br /><a className="admin-link" href="/admin">🔐 관리자 페이지로 이동</a></footer>
 
-      {showDiag && diag && (
+      {showDiag && (
         <div className="modal-bg" onClick={() => setShowDiag(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head"><h3>📋 {me.name} 님의 프로필 진단표</h3><button className="x" onClick={() => setShowDiag(false)} aria-label="닫기">✕</button></div>
-            <DiagView d={diag} />
-            <button className="btn primary big" onClick={() => setShowDiag(false)}>닫기</button>
+            <div className="modal-head"><h3>📋 {me.name} 님의 프로필 진단{diag ? '표' : '받기'}</h3><button className="x" onClick={() => setShowDiag(false)} aria-label="닫기">✕</button></div>
+            <RediagBox me={me} diag={diag} onDone={setDiag} />
+            {diag && <DiagView d={diag} />}
+            {diag && <RediagBox me={me} diag={diag} onDone={setDiag} bottom />}
+            <button className="btn ghost big" onClick={() => setShowDiag(false)}>닫기</button>
           </div>
         </div>
       )}
@@ -415,6 +423,44 @@ function DayModal({ date, day, doneInfo, isFuture, onClose, onSave, survey, onSu
 // 관리자 화면에 들어갔던 기기(원장님)는 아직 안 열린 설문도 미리 해 볼 수 있다
 function isTester() {
   try { return localStorage.getItem('winter-challenge.tester') === '1'; } catch (e) { return false; }
+}
+
+// 프로필 캡처를 올려 AI에게 (다시) 진단받기 — 하루 5번까지
+function RediagBox({ me, diag, onDone, bottom }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const inp = useRef(null);
+  const left = diag ? (diag.left ?? 5) : 5;
+  const pick = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setErr(''); setBusy(true);
+    try {
+      const photo = await shrinkImage(f, 1600);
+      const j = await api('/api/rediag', { name: me.name, phone: me.phone, photo });
+      onDone(j.diag);
+      try { document.querySelector('.modal')?.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) { /* 무시 */ }
+    } catch (x) { setErr(x.message); }
+    setBusy(false);
+  };
+  if (bottom && busy) return null;
+  return (
+    <div className={'rd-box' + (bottom ? ' bottom' : '')}>
+      {!bottom && !diag && <p className="rd-lead">인스타그램 앱에서 <b>내 프로필 첫 화면</b>(이름·소개글·하이라이트·게시물 첫 줄이 보이게)을 캡처해서 올려 주세요.</p>}
+      {bottom && <p className="rd-lead">✏️ 위 내용대로 프로필을 고치셨나요? <b>고친 화면을 다시 캡처</b>해서 올리면 바로 새 점수가 나와요.</p>}
+      <input ref={inp} type="file" accept="image/*" hidden onChange={pick} />
+      {busy ? (
+        <div className="rd-busy"><span className="spin" /> AI가 프로필을 꼼꼼히 보고 있어요… 30초~1분 걸려요. 이 화면을 닫지 말아 주세요.</div>
+      ) : (
+        <button className="btn primary big" disabled={left <= 0} onClick={() => inp.current?.click()}>
+          📷 {diag ? '고친 프로필 캡처 올리고 다시 진단받기' : '프로필 캡처 올리고 진단받기'}
+        </button>
+      )}
+      {err && <p className="err">{err}</p>}
+      {!busy && <p className="muted small center">{left > 0 ? `오늘 ${left}번 더 받을 수 있어요` : '오늘은 모두 받으셨어요. 내일 다시 받아 보세요!'}</p>}
+    </div>
+  );
 }
 
 // 사진을 휴대폰에서 작게 줄여 JPEG 글자(dataURL)로 — 서버 한도(4.5MB) 안에 들어가게
