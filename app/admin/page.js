@@ -6,7 +6,7 @@ import { kstToday, prettyDate, hasHomework, homeworkDaysUntil, allDays, START } 
 import { api } from '../lib/client';
 
 const PW_KEY = 'winter-challenge.admin.pw';
-const empty = { event: '', homework: '', notice: '', push: '', copy: '', videos: [] };
+const empty = { event: '', homework: '', notice: '', push: '', copy: '', videos: [], images: [] };
 
 export default function Admin() {
   const [pw, setPw] = useState('');
@@ -95,7 +95,7 @@ function PlanTab({ pw, schedule, setSchedule }) {
 
   useEffect(() => {
     const d = schedule.days?.[sel];
-    setDraft(d ? { ...empty, ...d, videos: (d.videos || []).map((v) => ({ ...v })) } : { ...empty, videos: [] });
+    setDraft(d ? { ...empty, ...d, videos: (d.videos || []).map((v) => ({ ...v })), images: (d.images || []).map((v) => ({ ...v })) } : { ...empty, videos: [], images: [] });
     setDirty(false);
     setMsg('');
   }, [sel, schedule]);
@@ -147,6 +147,41 @@ function PlanTab({ pw, schedule, setSchedule }) {
     setUpPct(null);
   }
 
+  // 숙제 사진: 여러 장을 한 번에 고르면 파일 이름 순서대로 올라간다
+  async function onImages(e) {
+    const files = [...(e.target.files || [])].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
+    e.target.value = '';
+    if (!files.length) return;
+    setMsg('');
+    const added = [];
+    try {
+      for (let i = 0; i < files.length; i++) {
+        setUpPct(Math.round((i / files.length) * 100));
+        const f = files[i];
+        const ext = (f.name.match(/\.(jpe?g|png|webp)$/i)?.[1] || 'jpg').toLowerCase();
+        const name = `${sel}-${String((draft.images || []).length + i + 1).padStart(2, '0')}.${ext}`;
+        const blob = await upload(`images/${sel}/${name}`, f, { access: 'public', handleUploadUrl: '/api/upload', clientPayload: pw });
+        added.push({ url: blob.url, name });
+      }
+      setDraft((p) => ({ ...p, images: [...(p.images || []), ...added] }));
+      setDirty(true);
+      setMsg(`사진 ${added.length}장이 올라갔어요. 아래 「이 날 저장하기」를 꼭 눌러 주세요.`);
+    } catch (err) {
+      if (added.length) { setDraft((p) => ({ ...p, images: [...(p.images || []), ...added] })); setDirty(true); }
+      setMsg('❌ 사진 올리기 실패: ' + err.message);
+    }
+    setUpPct(null);
+  }
+  const moveImg = (i, dir) => {
+    setDraft((p) => {
+      const n = [...p.images]; const j = i + dir;
+      if (j < 0 || j >= n.length) return p;
+      [n[i], n[j]] = [n[j], n[i]];
+      return { ...p, images: n };
+    });
+    setDirty(true);
+  };
+
   const days = schedule.days || {};
   return (
     <div className="plan">
@@ -159,7 +194,7 @@ function PlanTab({ pw, schedule, setSchedule }) {
           dayInfo={(d) => {
             const day = days[d];
             if (!day) return {};
-            return { cls: 'has', mark: (hasHomework(day) ? '✏️' : '') + ((day.videos || []).length ? '🎬' : ''), label: day.event ? day.event.slice(0, 8) : '' };
+            return { cls: 'has', mark: (hasHomework(day) ? '✏️' : '') + ((day.images || []).length ? '🖼' : '') + ((day.videos || []).length ? '🎬' : ''), label: day.event ? day.event.slice(0, 8) : '' };
           }}
         />
       </section>
@@ -184,6 +219,28 @@ function PlanTab({ pw, schedule, setSchedule }) {
         <label>💡 안내 <small>(선택: 참고 링크, 준비물 등)</small>
           <textarea rows={3} value={draft.notice} onChange={(e) => set('notice', e.target.value)} />
         </label>
+        <div className="sect-t">🖼 숙제 사진 <small>(참여자가 「모두 저장」 단추로 한 번에 받아요 · 여러 장을 한꺼번에 고를 수 있어요)</small></div>
+        {(draft.images || []).length > 0 && (
+          <div className="img-edit">
+            {draft.images.map((im, i) => (
+              <div key={im.url} className="img-edit-item">
+                <img src={im.url} alt="" />
+                <div className="img-edit-btns">
+                  <span>{i + 1}</span>
+                  <button className="link-btn" onClick={() => moveImg(i, -1)} disabled={i === 0}>◀</button>
+                  <button className="link-btn" onClick={() => moveImg(i, 1)} disabled={i === draft.images.length - 1}>▶</button>
+                  <button className="link-btn" onClick={() => { setDraft((p) => ({ ...p, images: p.images.filter((_, j) => j !== i) })); setDirty(true); }}>삭제</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="row">
+          <label className="btn ghost file-btn">
+            {upPct === null ? '⬆ 사진 올리기' : `올리는 중 ${upPct}%`}
+            <input type="file" accept="image/*" multiple onChange={onImages} disabled={upPct !== null} hidden />
+          </label>
+        </div>
         <div className="sect-t">🎬 녹화본 영상</div>
         <p className="hint">유튜브(일부 공개) 주소를 붙여 넣는 방법을 추천해요. 영상 파일을 바로 올릴 수도 있어요.</p>
         {draft.videos.map((v, i) => (

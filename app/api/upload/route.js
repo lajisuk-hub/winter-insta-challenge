@@ -13,7 +13,7 @@ export async function POST(request) {
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         if (!process.env.ADMIN_PASSWORD || clientPayload !== process.env.ADMIN_PASSWORD) throw new Error('올릴 권한이 없어요.');
         return {
-          allowedContentTypes: ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'],
+          allowedContentTypes: ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v', 'image/jpeg', 'image/png', 'image/webp'],
           maximumSizeInBytes: 3 * 1024 * 1024 * 1024, // 한 파일 3GB까지
           addRandomSuffix: true,
         };

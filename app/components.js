@@ -1,6 +1,6 @@
 'use client';
 // 참여자 화면과 관리자 화면이 함께 쓰는 달력·영상 보기
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MONTHS, ymd } from './lib/dates';
 import { videoKind } from './lib/client';
 
@@ -215,3 +215,65 @@ export function CopyBox({ text, title = '📋 복사해서 쓰는 캡션 글' })
   );
 }
 
+
+// 숙제 사진: 화면에 들어오면 미리 받아 두었다가, 단추를 누르면 곧바로 휴대폰 공유 창(「이미지 저장」)을 띄운다.
+// (받는 데 시간이 걸린 뒤 공유를 열면 브라우저가 막기 때문에 미리 받아 둔다)
+export function PhotoBox({ images }) {
+  const key = images.map((i) => i.url).join('|');
+  const [files, setFiles] = useState(null); // null=받는 중, false=실패, File[]
+  const [urls, setUrls] = useState([]);
+  const [state, setState] = useState('');
+  useEffect(() => {
+    let alive = true; let made = [];
+    setFiles(null);
+    Promise.all(images.map(async (im, i) => {
+      const r = await fetch(im.url, { cache: 'force-cache' });
+      if (!r.ok) throw new Error('fail');
+      const b = await r.blob();
+      return new File([b], im.name || `photo-${String(i + 1).padStart(2, '0')}.jpg`, { type: b.type || 'image/jpeg' });
+    })).then((fs) => {
+      if (!alive) return;
+      made = fs.map((f) => URL.createObjectURL(f));
+      setFiles(fs); setUrls(made);
+    }).catch(() => alive && setFiles(false));
+    return () => { alive = false; made.forEach((u) => URL.revokeObjectURL(u)); };
+  }, [key]);
+
+  const canShare = !!(files && typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files }));
+  async function saveAll(e) {
+    e.stopPropagation();
+    if (!files) return;
+    if (canShare) {
+      try { await navigator.share({ files }); setState('ok'); }
+      catch (err) { if (err?.name !== 'AbortError') setState('fail'); }
+      return;
+    }
+    // 컴퓨터 등 공유 창이 없는 곳: 한 장씩 내려받기
+    urls.forEach((u, i) => setTimeout(() => {
+      const a = document.createElement('a'); a.href = u; a.download = files[i].name;
+      document.body.appendChild(a); a.click(); a.remove();
+    }, i * 400));
+    setState('pc');
+  }
+  return (
+    <div className="sect photo-box" onClick={(e) => e.stopPropagation()}>
+      <div className="sect-t">🖼 숙제 사진 {images.length}장</div>
+      <button className="btn primary big" onClick={saveAll} disabled={!files}>
+        {files === null ? '사진 준비하는 중…' : files === false ? '사진을 못 불러왔어요 (아래에서 한 장씩)' : `📥 사진 ${images.length}장 모두 저장하기`}
+      </button>
+      {state === 'ok' && <p className="okmsg">✅ 공유 창에서 「이미지 저장」(갤럭시는 「사진에 저장」 또는 「갤러리」)을 고르셨다면 사진첩에 들어갔어요.</p>}
+      {state === 'pc' && <p className="muted">컴퓨터에서는 사진이 한 장씩 내려받아져요. 「여러 파일 다운로드 허용」이 뜨면 허용을 눌러 주세요.</p>}
+      {state === 'fail' && <p className="err">한 번에 저장이 안 되는 휴대폰이에요. 아래 사진을 하나씩 길게 눌러 「이미지 저장」 해 주세요.</p>}
+      <div className="photo-grid">
+        {images.map((im, i) => (
+          <div key={im.url} className="photo-item">
+            <img src={urls[i] || im.url} alt={`숙제 사진 ${i + 1}`} loading="lazy" />
+            <span className="photo-no">{i + 1}</span>
+            {urls[i] && <a className="photo-dl" href={urls[i]} download={files[i].name} onClick={(e) => e.stopPropagation()}>저장</a>}
+          </div>
+        ))}
+      </div>
+      <p className="muted small">한 번에 저장이 안 되면 사진을 길게 눌러 「이미지 저장」 · 카카오톡 안에서 열었다면 「다른 브라우저로 열기」 후 다시 눌러 주세요. 인스타에는 1번부터 순서대로 고르세요.</p>
+    </div>
+  );
+}
