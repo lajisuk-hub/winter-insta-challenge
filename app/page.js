@@ -46,6 +46,13 @@ export default function Home() {
 
   // 처음 열 때: 일정 불러오기 + 이 기기에서 입장한 적 있으면 바로 들어가기
   useEffect(() => {
+    // 카카오톡 안에서 열면 사진 저장·알림이 안 되므로 기본 브라우저(크롬·사파리)로 한 번 자동으로 넘긴다
+    try {
+      if (inAppBrowser() === 'kakao' && !sessionStorage.getItem('kakao-out')) {
+        sessionStorage.setItem('kakao-out', '1');
+        openInExternalBrowser();
+      }
+    } catch (e) { /* 무시 */ }
     registerSW();
     try { if (!isStandalone() && !localStorage.getItem(GUIDE_KEY)) setShowGuide(true); } catch (e) { /* 무시 */ }
     (async () => {

@@ -2,7 +2,7 @@
 // 참여자 화면과 관리자 화면이 함께 쓰는 달력·영상 보기
 import { useEffect, useState } from 'react';
 import { MONTHS, ymd } from './lib/dates';
-import { videoKind } from './lib/client';
+import { videoKind, inAppBrowser, openInExternalBrowser } from './lib/client';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -239,10 +239,14 @@ export function PhotoBox({ images }) {
     return () => { alive = false; made.forEach((u) => URL.revokeObjectURL(u)); };
   }, [key]);
 
+  const [kakao, setKakao] = useState(false);
+  useEffect(() => { setKakao(inAppBrowser() === 'kakao'); }, []);
   const canShare = !!(files && typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files }));
   async function saveAll(e) {
     e.stopPropagation();
     if (!files) return;
+    // 카카오톡 안 브라우저는 사진을 내려받지 못한다(「지원하지 않는 파일 형식」) → 크롬·사파리로 열기
+    if (inAppBrowser() === 'kakao') { setState('kakao'); openInExternalBrowser(); return; }
     if (canShare) {
       try { await navigator.share({ files }); setState('ok'); }
       catch (err) { if (err?.name !== 'AbortError') setState('fail'); }
@@ -263,13 +267,14 @@ export function PhotoBox({ images }) {
       </button>
       {state === 'ok' && <p className="okmsg">✅ 공유 창에서 「이미지 저장」(갤럭시는 「사진에 저장」 또는 「갤러리」)을 고르셨다면 사진첩에 들어갔어요.</p>}
       {state === 'pc' && <p className="muted">컴퓨터에서는 사진이 한 장씩 내려받아져요. 「여러 파일 다운로드 허용」이 뜨면 허용을 눌러 주세요.</p>}
+      {state === 'kakao' && <p className="err">카카오톡 안에서는 사진이 저장되지 않아요. 방금 열린 크롬(아이폰은 사파리)에서 이 단추를 다시 눌러 주세요. 안 열렸다면 오른쪽 아래 ⋮ → 「다른 브라우저로 열기」를 눌러 주세요.</p>}
       {state === 'fail' && <p className="err">한 번에 저장이 안 되는 휴대폰이에요. 아래 사진을 하나씩 길게 눌러 「이미지 저장」 해 주세요.</p>}
       <div className="photo-grid">
         {images.map((im, i) => (
           <div key={im.url} className="photo-item">
-            <img src={urls[i] || im.url} alt={`숙제 사진 ${i + 1}`} loading="lazy" />
+            <img src={kakao ? im.url : (urls[i] || im.url)} alt={`숙제 사진 ${i + 1}`} loading="lazy" />
             <span className="photo-no">{i + 1}</span>
-            {urls[i] && <a className="photo-dl" href={urls[i]} download={files[i].name} onClick={(e) => e.stopPropagation()}>저장</a>}
+            {urls[i] && !kakao && <a className="photo-dl" href={urls[i]} download={files[i].name} onClick={(e) => e.stopPropagation()}>저장</a>}
           </div>
         ))}
       </div>
